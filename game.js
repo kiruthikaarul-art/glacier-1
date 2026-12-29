@@ -663,18 +663,29 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
-    // Continuously moving shearing snow cornices
+    // Continuously moving shearing snow cornices & collision detection
     let isCorniceShearing = false;
+    state.structures.forEach((s) => { s.hitFlash = false; });
+
     state.cornices.forEach((c) => {
       c.phase += dt * c.speed * weather.wind;
       c.nx += dt * 0.035 * c.speed * weather.wind;
       if (c.nx > 0.92) c.nx = 0.08;
 
-      // Shearing stress when sweeping over a crevasse bridge
+      // 1. Collision: Moving Cornice <-> Bridge Sections (Crevasses)
       state.crevasses.forEach((cr) => {
         if (Math.abs(c.nx - cr.nx) < 0.06) {
           isCorniceShearing = true;
           state.integrity = Math.max(0, state.integrity - (inTarget ? 0.35 : 1.8) * dt);
+        }
+      });
+
+      // 2. Collision: Moving Cornice <-> Station Structures
+      state.structures.forEach((s) => {
+        const dist = Math.hypot(c.nx - s.nx, (c.ny + 0.06) - s.ny);
+        if (dist < 0.085) {
+          s.hitFlash = true;
+          s.hp = Math.max(10, s.hp - 4.5 * dt);
         }
       });
     });
@@ -1052,6 +1063,14 @@
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(sx, sy, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (s.hitFlash) {
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 23, 0, Math.PI * 2);
         ctx.stroke();
       }
 
