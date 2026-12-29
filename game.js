@@ -663,10 +663,18 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
-    // Move snow cornices with alpine wind
+    // Continuously moving shearing snow cornices
     state.cornices.forEach((c) => {
       c.phase += dt * c.speed * weather.wind;
-      c.nx = c.baseNx + Math.sin(c.phase) * 0.035;
+      c.nx += dt * 0.035 * c.speed * weather.wind;
+      if (c.nx > 0.92) c.nx = 0.08;
+
+      // Shearing stress when sweeping over a crevasse bridge
+      state.crevasses.forEach((cr) => {
+        if (Math.abs(c.nx - cr.nx) < 0.06) {
+          state.integrity = Math.max(0, state.integrity - (inTarget ? 0.35 : 1.8) * dt);
+        }
+      });
     });
 
     // Passive Relay trickle if power is healthy and ice bridges are on target
@@ -856,11 +864,21 @@
       ctx.stroke();
     });
 
-    // Moving Snow Cornices along upper alpine ridges
+    // Continuously Moving Shearing Snow Cornices
     state.cornices.forEach((c) => {
       const cx = c.nx * w;
       const cy = c.ny * h;
       const cw = c.w * w;
+
+      // Shearing snow-plume trail
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.4, cy + 4);
+      ctx.lineTo(cx + cw * 0.2, cy + 4);
+      ctx.lineTo(cx - cw * 0.1, cy + 42);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.fillStyle = 'rgba(226, 244, 255, 0.88)';
       ctx.strokeStyle = 'rgba(125, 211, 252, 0.6)';
       ctx.lineWidth = 1.5;
