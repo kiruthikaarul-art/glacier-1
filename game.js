@@ -206,12 +206,27 @@
     if (key === 'voltage') {
       const vA = Math.round((val / 100) * 240);
       const vB = 240 - vA;
-      readout.textContent = `${vA}V / ${vB}V`;
+      const isBalanced = Math.abs(vA - vB) <= 24;
       const wiper = document.getElementById('voltage-wiper');
       const fill = document.getElementById('voltage-fill');
       if (wiper) wiper.style.left = `${val}%`;
       if (fill) fill.style.width = `${val}%`;
       knob.setAttribute('aria-valuenow', Math.round(val));
+
+      const elA = document.getElementById('motor-a-val');
+      const elB = document.getElementById('motor-b-val');
+      const barA = document.getElementById('motor-a-bar');
+      const barB = document.getElementById('motor-b-bar');
+      if (elA) elA.textContent = `${vA}V`;
+      if (elB) elB.textContent = `${vB}V`;
+      if (barA) {
+        barA.style.width = `${val}%`;
+        barA.classList.toggle('warn', !isBalanced);
+      }
+      if (barB) {
+        barB.style.width = `${100 - val}%`;
+        barB.classList.toggle('warn', !isBalanced);
+      }
     } else {
       const angle = -135 + (val / 100) * 270;
       knob.style.transform = `rotate(${angle}deg)`;

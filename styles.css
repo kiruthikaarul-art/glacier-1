@@ -474,6 +474,43 @@ body {
   box-shadow: 0 0 6px var(--amber);
 }
 
+.motor-meters {
+  display: flex;
+  gap: 8px;
+  width: 150px;
+  margin-top: 6px;
+}
+
+.motor-meter {
+  flex: 1;
+}
+
+.motor-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  font-family: 'Consolas', monospace;
+  color: var(--ice);
+  margin-bottom: 2px;
+}
+
+.motor-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.motor-fill {
+  height: 100%;
+  background: var(--cyan);
+  transition: width 0.1s ease, background-color 0.2s ease;
+}
+
+.motor-fill.warn {
+  background: var(--amber);
+}
+
 /* Build Buttons */
 .build-buttons {
   display: grid;
