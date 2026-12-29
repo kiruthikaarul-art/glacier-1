@@ -531,11 +531,15 @@
 
       if (state.tutorialStep === 1 && opposite) {
         state.tutorialStep = 2;
-        if (tutText) tutText.textContent = 'Step 2: Drag the Bridge Voltage wiper to 120V / 120V (±15V) to stabilize the bridge.';
+        if (tutText) tutText.textContent = 'Task 1: Drag the Bridge Voltage wiper to 120V / 120V (±15V) to stabilize the bridge.';
         window.alpineAudio.playBuild();
       } else if (state.tutorialStep === 2 && opposite && aligned) {
         state.tutorialStep = 3;
-        if (tutText) tutText.textContent = 'Great! Bridge is stable (BRIDGE STABLE ✓). Click SKIP TO STATION when ready!';
+        if (tutText) tutText.textContent = 'Task 2: Now adjust Bridge Voltage to 156V / 84V (±15V) to clear the ice-ridge load.';
+        window.alpineAudio.playBuild();
+      } else if (state.tutorialStep === 3 && opposite && Math.abs(vA - 156) <= 15) {
+        state.tutorialStep = 4;
+        if (tutText) tutText.textContent = 'Tutorial Complete! Click SKIP TO STATION to begin the main mission.';
         window.alpineAudio.playBuild();
       }
       return;
@@ -801,6 +805,28 @@
     };
     drawCliff([[0, 0.28], [0.09, 0.34], [0.07, 0.58], [0.11, 0.82], [0.05, 1], [0, 1]], true);
     drawCliff([[1, 0.26], [0.90, 0.35], [0.93, 0.60], [0.88, 0.84], [0.95, 1], [1, 1]], false);
+
+    // Stationary Glacial Obstacles (Ice Boulders & Outcrops)
+    const obstacles = [
+      { nx: 0.24, ny: 0.62, r: 16 },
+      { nx: 0.72, ny: 0.44, r: 18 },
+      { nx: 0.56, ny: 0.76, r: 14 }
+    ];
+    obstacles.forEach((ob) => {
+      const ox = ob.nx * w;
+      const oy = ob.ny * h;
+      ctx.fillStyle = '#1e3a52';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox - ob.r, oy + ob.r * 0.6);
+      ctx.lineTo(ox - ob.r * 0.4, oy - ob.r * 0.8);
+      ctx.lineTo(ox + ob.r * 0.5, oy - ob.r * 0.6);
+      ctx.lineTo(ox + ob.r, oy + ob.r * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
 
     // 7. Crevasses & Crystalline Ice Bridges
     state.crevasses.forEach((c) => {
