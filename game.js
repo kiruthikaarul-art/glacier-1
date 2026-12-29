@@ -525,10 +525,12 @@
       if (s.type === 'drill') drills += eff;
     }
 
-    // Power balance
+    // Power balance (including dual-motor bridge load & mismatch waste)
+    const bridgeLoad = 4.5 + (state.polA === state.polB ? 5.0 : 0);
     const powerGen = turbines * (5.5 + turbineExc * 9.5) * weather.wind;
     const powerUse =
       2.5 +
+      bridgeLoad +
       heaters * thermalBias * 6.5 +
       drills * drillFreq * 7.5 +
       thermalBias * 4.0;
@@ -599,6 +601,8 @@
     // Check Win / Loss
     if (state.relayCharge >= 100) {
       endGame(true, 'Alpine Relay reached 100% charge! Telemetry transmitted to orbit.');
+    } else if (state.power <= 0) {
+      endGame(false, 'Electrical Energy depleted (0 kW). Total station blackout.');
     } else if (state.coreTemp <= -30) {
       endGame(false, 'Core Temperature dropped below -30°C. The station froze solid.');
     } else if (state.integrity <= 0) {
@@ -618,6 +622,7 @@
   function updateHUD() {
     elPower.textContent = `${Math.round(state.power)} kW`;
     barPower.style.width = `${(state.power / state.maxPower) * 100}%`;
+    barPower.style.background = state.power < 35 ? '#f87171' : '';
 
     elTemp.textContent = `${state.coreTemp.toFixed(1)} °C`;
     const tempPct = Math.max(0, Math.min(100, ((state.coreTemp + 30) / 40) * 100));
