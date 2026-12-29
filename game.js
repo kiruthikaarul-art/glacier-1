@@ -88,7 +88,8 @@
     structures: [],
     selectedId: null,
     particles: [],
-    crevasses: []
+    crevasses: [],
+    cornices: []
   };
 
   let toastTimer = null;
@@ -203,6 +204,12 @@
       { nx: 0.18, ny: 0.68, w: 0.12, ang: 0.3 },
       { nx: 0.78, ny: 0.38, w: 0.14, ang: -0.4 },
       { nx: 0.62, ny: 0.80, w: 0.10, ang: 0.15 }
+    ];
+
+    state.cornices = [
+      { nx: 0.14, ny: 0.28, baseNx: 0.14, w: 0.11, phase: 0, speed: 0.9 },
+      { nx: 0.45, ny: 0.24, baseNx: 0.45, w: 0.13, phase: 2.1, speed: 1.2 },
+      { nx: 0.82, ny: 0.27, baseNx: 0.82, w: 0.12, phase: 4.2, speed: 1.0 }
     ];
 
     initParticles();
@@ -656,6 +663,12 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
+    // Move snow cornices with alpine wind
+    state.cornices.forEach((c) => {
+      c.phase += dt * c.speed * weather.wind;
+      c.nx = c.baseNx + Math.sin(c.phase) * 0.035;
+    });
+
     // Passive Relay trickle if power is healthy and ice bridges are on target
     if (state.power > 40 && inTarget) {
       state.relayCharge = Math.min(100, state.relayCharge + 0.65 * dt);
@@ -842,6 +855,44 @@
       ctx.fill();
       ctx.stroke();
     });
+
+    // Moving Snow Cornices along upper alpine ridges
+    state.cornices.forEach((c) => {
+      const cx = c.nx * w;
+      const cy = c.ny * h;
+      const cw = c.w * w;
+      ctx.fillStyle = 'rgba(226, 244, 255, 0.88)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.5, cy);
+      ctx.quadraticCurveTo(cx, cy + 14, cx + cw * 0.5, cy);
+      ctx.lineTo(cx + cw * 0.35, cy - 8);
+      ctx.lineTo(cx - cw * 0.35, cy - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Dangerous Icy Surroundings: Jagged Icicles along cliff edges
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+    for (let i = 0; i < 6; i++) {
+      const iy = h * (0.36 + i * 0.09);
+      // Left cliff icicles
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, iy);
+      ctx.lineTo(w * 0.095, iy + 14);
+      ctx.lineTo(w * 0.105, iy);
+      ctx.closePath();
+      ctx.fill();
+      // Right cliff icicles
+      ctx.beginPath();
+      ctx.moveTo(w * 0.90, iy);
+      ctx.lineTo(w * 0.91, iy + 14);
+      ctx.lineTo(w * 0.92, iy);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     // 7. Crevasses & Crystalline Ice Bridges
     state.crevasses.forEach((c) => {
