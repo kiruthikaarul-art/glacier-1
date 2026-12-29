@@ -349,8 +349,10 @@ body {
   outline: none;
 }
 
-.dial-knob:hover {
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+.dial-knob:hover,
+.dial-knob:focus {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+  border-color: #bae6fd;
 }
 
 .dial-indicator {

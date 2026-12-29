@@ -258,6 +258,32 @@
         window.alpineAudio.playClick(500 + next * 3);
       }
     });
+
+    knob.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 1 : 2;
+      let delta = 0;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') delta = step;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') delta = -step;
+      if (delta !== 0) {
+        e.preventDefault();
+        window.alpineAudio.init();
+        const next = Math.max(0, Math.min(100, state.dials[key] + delta));
+        if (next !== state.dials[key]) {
+          state.dials[key] = next;
+          updateDialVisual(key);
+          window.alpineAudio.playClick(500 + next * 3);
+        }
+      }
+    });
+  });
+
+  // Number keys 1-4 focus each potentiometer
+  window.addEventListener('keydown', (e) => {
+    const keys = ['thermal', 'turbine', 'drill', 'voltage'];
+    const idx = Number(e.key) - 1;
+    if (idx >= 0 && idx < keys.length) {
+      document.getElementById(`dial-${keys[idx]}`)?.focus();
+    }
   });
 
   // Canvas Click -> Select Structure
