@@ -514,6 +514,158 @@
     });
   }
 
+  // 2D Alpine Environment Renderer
+  function drawAlpineEnvironment(w, h, weather) {
+    // 1. Alpine Sky & Glacial Horizon
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#05101c');
+    skyGrad.addColorStop(0.28, '#0c2338');
+    skyGrad.addColorStop(0.55, '#133754');
+    skyGrad.addColorStop(1, '#1a496b');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Aurora shimmer during Aurora Night
+    if (state.weatherIdx === 3) {
+      const aur = ctx.createLinearGradient(0, 0, w, h * 0.38);
+      aur.addColorStop(0, 'rgba(52, 211, 153, 0.16)');
+      aur.addColorStop(0.5, 'rgba(56, 189, 248, 0.18)');
+      aur.addColorStop(1, 'rgba(167, 139, 250, 0.14)');
+      ctx.fillStyle = aur;
+      ctx.fillRect(0, 0, w, h * 0.42);
+    }
+
+    // 2. Distant Snowy Mountain Range
+    const farPeaks = [
+      [0, 0.24], [0.08, 0.11], [0.17, 0.19], [0.27, 0.07], [0.38, 0.18],
+      [0.49, 0.09], [0.60, 0.17], [0.71, 0.06], [0.82, 0.16], [0.92, 0.10], [1, 0.22]
+    ];
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.35);
+    farPeaks.forEach(([px, py]) => ctx.lineTo(px * w, py * h));
+    ctx.lineTo(w, h * 0.35);
+    ctx.closePath();
+    const farGrad = ctx.createLinearGradient(0, h * 0.06, 0, h * 0.35);
+    farGrad.addColorStop(0, '#d8f0ff');
+    farGrad.addColorStop(0.45, '#5b8fb3');
+    farGrad.addColorStop(1, '#193d59');
+    ctx.fillStyle = farGrad;
+    ctx.fill();
+
+    // 3. Midground Jagged Peaks & Snow Caps
+    const midPeaks = [
+      [0, 0.30], [0.12, 0.16], [0.23, 0.25], [0.35, 0.13], [0.46, 0.24],
+      [0.58, 0.14], [0.69, 0.26], [0.81, 0.15], [0.93, 0.23], [1, 0.28]
+    ];
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.38);
+    midPeaks.forEach(([px, py]) => ctx.lineTo(px * w, py * h));
+    ctx.lineTo(w, h * 0.38);
+    ctx.closePath();
+    const midGrad = ctx.createLinearGradient(0, h * 0.13, 0, h * 0.38);
+    midGrad.addColorStop(0, '#e6f6ff');
+    midGrad.addColorStop(0.4, '#3e6e91');
+    midGrad.addColorStop(1, '#102b42');
+    ctx.fillStyle = midGrad;
+    ctx.fill();
+
+    // 4. Sweeping Glaciers flowing down from mountain valleys
+    const drawGlacier = (pts) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+      }
+      ctx.closePath();
+      const gGrad = ctx.createLinearGradient(0, h * 0.18, 0, h * 0.72);
+      gGrad.addColorStop(0, 'rgba(224, 244, 255, 0.55)');
+      gGrad.addColorStop(0.6, 'rgba(125, 211, 252, 0.28)');
+      gGrad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+      ctx.fillStyle = gGrad;
+      ctx.fill();
+    };
+    drawGlacier([[0.18, 0.22], [0.27, 0.22], [0.36, 0.55], [0.16, 0.58]]);
+    drawGlacier([[0.66, 0.20], [0.76, 0.21], [0.84, 0.54], [0.63, 0.50]]);
+
+    // 5. Frozen Icefield Plateau & Contour Rings
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.09)';
+    ctx.lineWidth = 1.5;
+    for (let r = 80; r < Math.max(w, h); r += 95) {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.56, r * 1.25, r * 0.68, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 6. Snow-Covered Cliffs flanking left & right edges
+    const drawCliff = (pts, isLeft) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+      }
+      ctx.closePath();
+      const cGrad = ctx.createLinearGradient(isLeft ? 0 : w * 0.85, 0, isLeft ? w * 0.16 : w, 0);
+      cGrad.addColorStop(0, '#0a1c2b');
+      cGrad.addColorStop(1, '#1b3e59');
+      ctx.fillStyle = cGrad;
+      ctx.fill();
+
+      // Snow cap on cliff rim
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pts[1][0] * w, pts[1][1] * h);
+      for (let i = 2; i < pts.length - 1; i++) {
+        ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+      }
+      ctx.stroke();
+    };
+    drawCliff([[0, 0.28], [0.09, 0.34], [0.07, 0.58], [0.11, 0.82], [0.05, 1], [0, 1]], true);
+    drawCliff([[1, 0.26], [0.90, 0.35], [0.93, 0.60], [0.88, 0.84], [0.95, 1], [1, 1]], false);
+
+    // 7. Crevasses & Crystalline Ice Bridges
+    state.crevasses.forEach((c) => {
+      const cx = c.nx * w;
+      const cy = c.ny * h;
+      const len = c.w * w;
+      const dx = Math.cos(c.ang) * len * 0.5;
+      const dy = Math.sin(c.ang) * len * 0.5;
+
+      // Deep crevasse chasm
+      ctx.strokeStyle = 'rgba(3, 10, 18, 0.88)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx - dx, cy - dy);
+      ctx.lineTo(cx + dx, cy + dy);
+      ctx.stroke();
+
+      // Ice rim
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - dx, cy - dy - 4);
+      ctx.lineTo(cx + dx, cy + dy - 4);
+      ctx.stroke();
+
+      // Arched Ice Bridge spanning the center of each crevasse
+      const nx = -Math.sin(c.ang);
+      const ny = Math.cos(c.ang);
+      ctx.strokeStyle = 'rgba(224, 244, 255, 0.85)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - nx * 14, cy - ny * 14);
+      ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - nx * 14, cy - ny * 14);
+      ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
+      ctx.stroke();
+    });
+  }
+
   // 2D Icefield Rendering
   function render(ts) {
     const dt = Math.min(0.1, (ts - lastTs) / 1000);
@@ -530,45 +682,7 @@
     const h = canvas.height;
     const weather = WEATHERS[state.weatherIdx];
 
-    // Background glacial gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#071726');
-    grad.addColorStop(0.55, '#0e2a42');
-    grad.addColorStop(1, '#153b59');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Aurora shimmer during Aurora Night
-    if (state.weatherIdx === 3) {
-      const aur = ctx.createLinearGradient(0, 0, w, h * 0.4);
-      aur.addColorStop(0, 'rgba(52, 211, 153, 0.14)');
-      aur.addColorStop(0.5, 'rgba(56, 189, 248, 0.16)');
-      aur.addColorStop(1, 'rgba(167, 139, 250, 0.12)');
-      ctx.fillStyle = aur;
-      ctx.fillRect(0, 0, w, h * 0.45);
-    }
-
-    // Icefield contour rings
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.08)';
-    ctx.lineWidth = 1.5;
-    for (let r = 80; r < Math.max(w, h); r += 95) {
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.52, r * 1.25, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Crevasses
-    ctx.strokeStyle = 'rgba(4, 12, 20, 0.75)';
-    ctx.lineWidth = 5;
-    state.crevasses.forEach((c) => {
-      const cx = c.nx * w;
-      const cy = c.ny * h;
-      const len = c.w * w;
-      ctx.beginPath();
-      ctx.moveTo(cx - Math.cos(c.ang) * len * 0.5, cy - Math.sin(c.ang) * len * 0.5);
-      ctx.lineTo(cx + Math.cos(c.ang) * len * 0.5, cy + Math.sin(c.ang) * len * 0.5);
-      ctx.stroke();
-    });
+    drawAlpineEnvironment(w, h, weather);
 
     // Power conduits from Core to structures
     const core = state.structures[0];
