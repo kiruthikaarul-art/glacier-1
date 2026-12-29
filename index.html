@@ -63,6 +63,13 @@
     <main id="viewport-wrap">
       <canvas id="icefield-canvas"></canvas>
 
+      <!-- Tutorial Room Banner -->
+      <div id="tutorial-banner" class="glass-panel hidden">
+        <div class="tut-badge">TUTORIAL ROOM</div>
+        <div id="tut-text">Step 1: Pair opposite polarity blocks (+ and -) on Motor A &amp; B to form an ice bridge.</div>
+        <button id="tut-exit-btn" class="action-btn">SKIP TO STATION</button>
+      </div>
+
       <!-- Floating Station Inspector -->
       <aside id="inspector" class="glass-panel hidden">
         <div class="inspector-header">
@@ -199,7 +206,10 @@
           <div>• <strong>Too warm (&gt; +4°C):</strong> Ice shelf melts rapidly.</div>
           <div>• <strong>Click structures</strong> on the 2D icefield to inspect or upgrade.</div>
         </div>
-        <button id="modal-start-btn" class="start-btn">INITIALIZE STATION</button>
+        <div class="modal-actions">
+          <button id="modal-start-btn" class="start-btn">INITIALIZE STATION</button>
+          <button id="modal-tutorial-btn" class="start-btn secondary-btn">TUTORIAL ROOM</button>
+        </div>
       </div>
     </div>
   </div>

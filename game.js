@@ -82,6 +82,8 @@
     challengeHold: 0,
     polA: '+',
     polB: '-',
+    tutorialMode: false,
+    tutorialStep: 1,
 
     structures: [],
     selectedId: null,
@@ -486,7 +488,31 @@
 
   modalStartBtn.addEventListener('click', () => {
     window.alpineAudio.init();
+    state.tutorialMode = false;
+    document.getElementById('tutorial-banner')?.classList.add('hidden');
     modalOverlay.classList.add('hidden');
+    resetGame();
+  });
+
+  document.getElementById('modal-tutorial-btn')?.addEventListener('click', () => {
+    window.alpineAudio.init();
+    modalOverlay.classList.add('hidden');
+    resetGame();
+    state.tutorialMode = true;
+    state.tutorialStep = 1;
+    state.polA = '+';
+    state.polB = '+'; // Start with mismatch so player learns to pair opposite polarities
+    state.dials.voltage = 25; // Start off-center (60V / 180V)
+    updatePolarityButtons();
+    updateAllDialVisuals();
+    document.getElementById('tutorial-banner')?.classList.remove('hidden');
+    document.getElementById('tut-text').textContent =
+      'Step 1: Click a polarity block (+ or -) on Motor A or B so they are opposite.';
+  });
+
+  document.getElementById('tut-exit-btn')?.addEventListener('click', () => {
+    state.tutorialMode = false;
+    document.getElementById('tutorial-banner')?.classList.add('hidden');
     resetGame();
   });
 
@@ -496,6 +522,24 @@
 
   function simulate(dt) {
     if (!state.running || state.paused || state.gameOver) return;
+
+    if (state.tutorialMode) {
+      const tutText = document.getElementById('tut-text');
+      const vA = (state.dials.voltage / 100) * 240;
+      const opposite = state.polA !== state.polB;
+      const aligned = Math.abs(vA - 120) <= 15;
+
+      if (state.tutorialStep === 1 && opposite) {
+        state.tutorialStep = 2;
+        if (tutText) tutText.textContent = 'Step 2: Drag the Bridge Voltage wiper to 120V / 120V (±15V) to stabilize the bridge.';
+        window.alpineAudio.playBuild();
+      } else if (state.tutorialStep === 2 && opposite && aligned) {
+        state.tutorialStep = 3;
+        if (tutText) tutText.textContent = 'Great! Bridge is stable (BRIDGE STABLE ✓). Click SKIP TO STATION when ready!';
+        window.alpineAudio.playBuild();
+      }
+      return;
+    }
 
     state.time += dt;
     state.weatherTimer -= dt;
