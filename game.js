@@ -777,31 +777,33 @@
       ctx.lineTo(cx + dx, cy + dy - 4);
       ctx.stroke();
 
-      // Arched Ice Bridge spanning the center of each crevasse
+      // Ice Bridge only forms when opposite polarity blocks are paired (+ / - or - / +)
+      const oppositePolarity = state.polA !== state.polB;
       const nx = -Math.sin(c.ang);
       const ny = Math.cos(c.ang);
-      ctx.strokeStyle = 'rgba(224, 244, 255, 0.85)';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(cx - nx * 14, cy - ny * 14);
-      ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
-      ctx.stroke();
 
-      // Crevasse-Bridge Dual-Motor Conduit (stable when Motor A & B are balanced)
-      const vA = (state.dials.voltage / 100) * 240;
-      const vB = 240 - vA;
-      const isBalanced = Math.abs(vA - vB) <= 24;
-      ctx.strokeStyle = isBalanced
-        ? 'rgba(56, 189, 248, 0.92)'
-        : 'rgba(245, 158, 11, 0.85)';
-      ctx.lineWidth = isBalanced ? 3.5 : 2;
-      ctx.beginPath();
-      ctx.moveTo(cx - nx * 14, cy - ny * 14);
-      ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
-      ctx.stroke();
+      if (oppositePolarity) {
+        ctx.strokeStyle = 'rgba(224, 244, 255, 0.85)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(cx - nx * 14, cy - ny * 14);
+        ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
+        ctx.stroke();
 
-      // Imbalance spark when motors are out of sync
-      if (!isBalanced && Math.random() < 0.3) {
+        // Crevasse-Bridge Dual-Motor Conduit
+        const vA = (state.dials.voltage / 100) * 240;
+        const vB = 240 - vA;
+        const isBalanced = Math.abs(vA - vB) <= 24;
+        ctx.strokeStyle = isBalanced
+          ? 'rgba(56, 189, 248, 0.92)'
+          : 'rgba(245, 158, 11, 0.85)';
+        ctx.lineWidth = isBalanced ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - nx * 14, cy - ny * 14);
+        ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
+        ctx.stroke();
+      } else if (Math.random() < 0.25) {
+        // Same-polarity repulsion spark over open crevasse
         ctx.strokeStyle = '#f87171';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
