@@ -802,6 +802,19 @@
         ctx.moveTo(cx - nx * 14, cy - ny * 14);
         ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
         ctx.stroke();
+
+        // Visual confirmation badge when electrical connection creates a stable bridge
+        if (isBalanced) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 4, 22, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 9px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('BRIDGE STABLE ✓', cx, cy - 18);
+        }
       } else if (Math.random() < 0.25) {
         // Same-polarity repulsion spark over open crevasse
         ctx.strokeStyle = '#f87171';
