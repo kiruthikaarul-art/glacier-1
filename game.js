@@ -80,6 +80,7 @@
 
     challengeIdx: 0,
     challengeHold: 0,
+    score: 0,
     polA: '+',
     polB: '-',
     tutorialMode: false,
@@ -137,6 +138,7 @@
     state.dials.voltage = 50;
     state.challengeIdx = 0;
     state.challengeHold = 0;
+    state.score = 0;
     state.polA = '+';
     state.polB = '-';
     updatePolarityButtons();
@@ -638,6 +640,7 @@
       if (state.challengeHold >= 100) {
         state.challengeHold = 0;
         state.challengeIdx += 1;
+        state.score += 250;
         state.cryoCores += 6;
         state.relayCharge = Math.min(100, state.relayCharge + 12);
         window.alpineAudio.playBuild();
@@ -727,6 +730,15 @@
   }
 
   function updateHUD() {
+    const elLvlScore = document.getElementById('val-level-score');
+    const elTimer = document.getElementById('val-timer');
+    if (elLvlScore) elLvlScore.textContent = `LVL ${state.challengeIdx + 1} • ${state.score}`;
+    if (elTimer) {
+      const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+      const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+      elTimer.textContent = `${mins}:${secs}`;
+    }
+
     elPower.textContent = `${Math.round(state.power)} kW`;
     barPower.style.width = `${(state.power / state.maxPower) * 100}%`;
     barPower.style.background = state.power < 35 ? '#f87171' : '';

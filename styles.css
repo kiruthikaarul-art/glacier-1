@@ -104,6 +104,13 @@ body {
   font-weight: 700;
 }
 
+.metric-sub {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: var(--cyan);
+  margin-top: 2px;
+}
+
 .metric-bar {
   height: 5px;
   background: rgba(255, 255, 255, 0.08);
