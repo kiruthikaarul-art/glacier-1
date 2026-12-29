@@ -203,13 +203,18 @@
     const val = state.dials[key];
     const knob = document.getElementById(`dial-${key}`);
     const readout = document.getElementById(`readout-${key}`);
-    const angle = -135 + (val / 100) * 270;
-    knob.style.transform = `rotate(${angle}deg)`;
     if (key === 'voltage') {
       const vA = Math.round((val / 100) * 240);
       const vB = 240 - vA;
       readout.textContent = `${vA}V / ${vB}V`;
+      const wiper = document.getElementById('voltage-wiper');
+      const fill = document.getElementById('voltage-fill');
+      if (wiper) wiper.style.left = `${val}%`;
+      if (fill) fill.style.width = `${val}%`;
+      knob.setAttribute('aria-valuenow', Math.round(val));
     } else {
+      const angle = -135 + (val / 100) * 270;
+      knob.style.transform = `rotate(${angle}deg)`;
       readout.textContent = `${Math.round(val)}%`;
     }
   }
@@ -220,21 +225,21 @@
 
   document.querySelectorAll('.dial-unit').forEach((unit) => {
     const key = unit.dataset.dial;
-    const knob = unit.querySelector('.dial-knob');
+    const knob = unit.querySelector('.dial-knob, .slider-pot');
     let dragging = false;
-    let startY = 0;
+    let startPos = 0;
     let startVal = 0;
 
     knob.addEventListener('mousedown', (e) => {
       window.alpineAudio.init();
       dragging = true;
-      startY = e.clientY;
+      startPos = key === 'voltage' ? e.clientX : e.clientY;
       startVal = state.dials[key];
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
-      const delta = (startY - e.clientY) * 0.65;
+      const delta = key === 'voltage' ? (e.clientX - startPos) * 0.8 : (startPos - e.clientY) * 0.65;
       const next = Math.max(0, Math.min(100, Math.round(startVal + delta)));
       if (next !== state.dials[key]) {
         state.dials[key] = next;

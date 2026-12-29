@@ -119,14 +119,22 @@
             <div class="dial-sub">Cryo-Cores vs. Stress</div>
           </div>
 
-          <div class="dial-unit" data-dial="voltage">
-            <div class="dial-knob" id="dial-voltage" tabindex="0">
-              <div class="dial-indicator"></div>
-              <div class="dial-center"></div>
+          <div class="dial-unit slider-unit" data-dial="voltage">
+            <div class="slider-pot" id="dial-voltage" tabindex="0" role="slider" aria-label="Bridge Voltage Potentiometer" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <div class="slider-terminals">
+                <span>M1</span>
+                <span>M2</span>
+              </div>
+              <div class="slider-track">
+                <div class="slider-fill" id="voltage-fill"></div>
+                <div class="slider-wiper" id="voltage-wiper">
+                  <div class="wiper-contact"></div>
+                </div>
+              </div>
             </div>
             <div class="dial-readout" id="readout-voltage">120V / 120V</div>
             <div class="dial-label">BRIDGE VOLTAGE</div>
-            <div class="dial-sub">Divide 240V: Motor A / B</div>
+            <div class="dial-sub">Drag Wiper: Motor A / B</div>
           </div>
         </div>
       </div>
