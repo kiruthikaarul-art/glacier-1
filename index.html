@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glacier Potentiometer — Alpine Icefield Resource Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Telemetry HUD -->
+    <header id="hud">
+      <div class="hud-brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>GLACIER POTENTIOMETER</h1>
+          <span class="subtitle">ALPINE ICEFIELD STATION // SECTOR 7G</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric" id="metric-power">
+          <span class="metric-label">POWER</span>
+          <span class="metric-value" id="val-power">120 kW</span>
+          <div class="metric-bar"><div class="metric-fill cyan" id="bar-power" style="width: 60%"></div></div>
+        </div>
+        <div class="metric" id="metric-temp">
+          <span class="metric-label">CORE TEMP</span>
+          <span class="metric-value" id="val-temp">-4.0 °C</span>
+          <div class="metric-bar"><div class="metric-fill amber" id="bar-temp" style="width: 55%"></div></div>
+        </div>
+        <div class="metric" id="metric-cores">
+          <span class="metric-label">CRYO-CORES</span>
+          <span class="metric-value" id="val-cores">12</span>
+          <div class="metric-bar"><div class="metric-fill ice" id="bar-cores" style="width: 30%"></div></div>
+        </div>
+        <div class="metric" id="metric-integrity">
+          <span class="metric-label">SHELF INTEGRITY</span>
+          <span class="metric-value" id="val-integrity">100%</span>
+          <div class="metric-bar"><div class="metric-fill green" id="bar-integrity" style="width: 100%"></div></div>
+        </div>
+        <div class="metric" id="metric-relay">
+          <span class="metric-label">RELAY CHARGE</span>
+          <span class="metric-value" id="val-relay">0%</span>
+          <div class="metric-bar"><div class="metric-fill purple" id="bar-relay" style="width: 0%"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-status">
+        <div class="weather-badge" id="weather-badge">
+          <span class="weather-icon" id="weather-icon">❄</span>
+          <div>
+            <div id="weather-name">ALPINE CLEAR</div>
+            <div id="ambient-temp">EXT: -22°C | DAY 1</div>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause / Resume">⏸</button>
+      </div>
+    </header>
+
+    <!-- Main 2D Icefield Viewport -->
+    <main id="viewport-wrap">
+      <canvas id="icefield-canvas"></canvas>
+
+      <!-- Floating Station Inspector -->
+      <aside id="inspector" class="glass-panel hidden">
+        <div class="inspector-header">
+          <h3 id="insp-title">STRUCTURE</h3>
+          <button id="insp-close" class="close-btn">✕</button>
+        </div>
+        <p id="insp-desc" class="insp-desc"></p>
+        <div id="insp-stats" class="insp-stats"></div>
+        <div class="insp-actions">
+          <button id="insp-upgrade" class="action-btn">UPGRADE (8 CORES)</button>
+          <button id="insp-repair" class="action-btn secondary">REPAIR (4 CORES)</button>
+        </div>
+      </aside>
+
+      <!-- Event Log -->
+      <div id="event-log" class="glass-panel">
+        <div class="log-title">TELEMETRY LOG</div>
+        <ul id="log-list"></ul>
+      </div>
+    </main>
+
+    <!-- Bottom Potentiometer & Build Deck -->
+    <footer id="control-deck">
+      <div class="potentiometers-panel glass-panel">
+        <div class="panel-heading">POTENTIOMETER ARRAY <span class="hint">(DRAG OR SCROLL DIALS)</span></div>
+        <div class="dials-row">
+          <div class="dial-unit" data-dial="thermal">
+            <div class="dial-knob" id="dial-thermal" tabindex="0">
+              <div class="dial-indicator"></div>
+              <div class="dial-center"></div>
+            </div>
+            <div class="dial-readout" id="readout-thermal">50%</div>
+            <div class="dial-label">THERMAL BIAS</div>
+            <div class="dial-sub">Heat vs. Shelf Melt</div>
+          </div>
+
+          <div class="dial-unit" data-dial="turbine">
+            <div class="dial-knob" id="dial-turbine" tabindex="0">
+              <div class="dial-indicator"></div>
+              <div class="dial-center"></div>
+            </div>
+            <div class="dial-readout" id="readout-turbine">55%</div>
+            <div class="dial-label">TURBINE EXCITATION</div>
+            <div class="dial-sub">Wind Power vs. Wear</div>
+          </div>
+
+          <div class="dial-unit" data-dial="drill">
+            <div class="dial-knob" id="dial-drill" tabindex="0">
+              <div class="dial-indicator"></div>
+              <div class="dial-center"></div>
+            </div>
+            <div class="dial-readout" id="readout-drill">40%</div>
+            <div class="dial-label">DRILL FREQUENCY</div>
+            <div class="dial-sub">Cryo-Cores vs. Stress</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="build-panel glass-panel">
+        <div class="panel-heading">ICEFIELD OPERATIONS</div>
+        <div class="build-buttons">
+          <button class="op-btn" id="btn-build-turbine" data-cost="10">
+            <span class="op-title">+ WIND TURBINE</span>
+            <span class="op-cost">10 CORES</span>
+          </button>
+          <button class="op-btn" id="btn-build-heater" data-cost="8">
+            <span class="op-title">+ HEATER ARRAY</span>
+            <span class="op-cost">8 CORES</span>
+          </button>
+          <button class="op-btn" id="btn-build-drill" data-cost="12">
+            <span class="op-title">+ CRYO DRILL</span>
+            <span class="op-cost">12 CORES</span>
+          </button>
+          <button class="op-btn accent" id="btn-stabilize" data-cost="6">
+            <span class="op-title">REINFORCE SHELF</span>
+            <span class="op-cost">6 CORES (+18% INTEGRITY)</span>
+          </button>
+          <button class="op-btn relay-btn" id="btn-charge-relay" data-cost="10">
+            <span class="op-title">PULSE RELAY</span>
+            <span class="op-cost">10 CORES (+15% CHARGE)</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Start / End Modal -->
+    <div id="modal-overlay" class="modal-overlay">
+      <div class="modal-card glass-panel">
+        <h2 id="modal-title">GLACIER POTENTIOMETER</h2>
+        <p id="modal-body">
+          You command an isolated alpine icefield research station. Balance the
+          <strong>Thermal Bias</strong>, <strong>Turbine Excitation</strong>, and
+          <strong>Drill Frequency</strong> potentiometers to survive blizzards,
+          extract Cryo-Cores, prevent shelf collapse, and charge the
+          <strong>Alpine Relay to 100%</strong>.
+        </p>
+        <div class="modal-tips">
+          <div>• <strong>Too cold (&lt; -25°C):</strong> Station freezes over.</div>
+          <div>• <strong>Too warm (&gt; +4°C):</strong> Ice shelf melts rapidly.</div>
+          <div>• <strong>Click structures</strong> on the 2D icefield to inspect or upgrade.</div>
+        </div>
+        <button id="modal-start-btn" class="start-btn">INITIALIZE STATION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

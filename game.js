@@ -1,0 +1,646 @@
+(() => {
+  const canvas = document.getElementById('icefield-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const elPower = document.getElementById('val-power');
+  const elTemp = document.getElementById('val-temp');
+  const elCores = document.getElementById('val-cores');
+  const elIntegrity = document.getElementById('val-integrity');
+  const elRelay = document.getElementById('val-relay');
+
+  const barPower = document.getElementById('bar-power');
+  const barTemp = document.getElementById('bar-temp');
+  const barCores = document.getElementById('bar-cores');
+  const barIntegrity = document.getElementById('bar-integrity');
+  const barRelay = document.getElementById('bar-relay');
+
+  const elWeatherName = document.getElementById('weather-name');
+  const elWeatherIcon = document.getElementById('weather-icon');
+  const elAmbientTemp = document.getElementById('ambient-temp');
+  const logList = document.getElementById('log-list');
+
+  const inspector = document.getElementById('inspector');
+  const inspTitle = document.getElementById('insp-title');
+  const inspDesc = document.getElementById('insp-desc');
+  const inspStats = document.getElementById('insp-stats');
+  const inspUpgrade = document.getElementById('insp-upgrade');
+  const inspRepair = document.getElementById('insp-repair');
+  const inspClose = document.getElementById('insp-close');
+
+  const modalOverlay = document.getElementById('modal-overlay');
+  const modalTitle = document.getElementById('modal-title');
+  const modalBody = document.getElementById('modal-body');
+  const modalStartBtn = document.getElementById('modal-start-btn');
+
+  const btnMute = document.getElementById('btn-mute');
+  const btnPause = document.getElementById('btn-pause');
+
+  // Weather states
+  const WEATHERS = [
+    { name: 'ALPINE CLEAR', icon: '☀', wind: 1.0, ambient: -20, snow: 45 },
+    { name: 'HIGHLAND SNOW', icon: '❄', wind: 1.35, ambient: -28, snow: 130 },
+    { name: 'WHITEOUT BLIZZARD', icon: '🌬', wind: 1.9, ambient: -42, snow: 260 },
+    { name: 'AURORA NIGHT', icon: '🌌', wind: 0.8, ambient: -32, snow: 70 }
+  ];
+
+  // Game State
+  const state = {
+    running: false,
+    paused: false,
+    gameOver: false,
+    time: 0,
+    day: 1,
+    weatherIdx: 0,
+    weatherTimer: 22,
+
+    // Resources
+    power: 120,
+    maxPower: 220,
+    coreTemp: -4.0,
+    cryoCores: 14,
+    integrity: 100,
+    relayCharge: 0,
+
+    // Potentiometers (0 - 100)
+    dials: {
+      thermal: 50,
+      turbine: 55,
+      drill: 40
+    },
+
+    structures: [],
+    selectedId: null,
+    particles: [],
+    crevasses: []
+  };
+
+  function logEvent(msg, level = 'info') {
+    const li = document.createElement('li');
+    li.textContent = `[D${state.day}] ${msg}`;
+    if (level === 'warn') li.className = 'warn';
+    if (level === 'crit') li.className = 'crit';
+    logList.prepend(li);
+    while (logList.children.length > 6) {
+      logList.removeChild(logList.lastChild);
+    }
+  }
+
+  function resetGame() {
+    state.running = true;
+    state.paused = false;
+    state.gameOver = false;
+    state.time = 0;
+    state.day = 1;
+    state.weatherIdx = 0;
+    state.weatherTimer = 22;
+
+    state.power = 120;
+    state.coreTemp = -4.0;
+    state.cryoCores = 14;
+    state.integrity = 100;
+    state.relayCharge = 0;
+
+    state.dials.thermal = 50;
+    state.dials.turbine = 55;
+    state.dials.drill = 40;
+    updateAllDialVisuals();
+
+    state.selectedId = null;
+    inspector.classList.add('hidden');
+    logList.innerHTML = '';
+
+    // Initial 2D icefield structures (normalized 0..1 coordinates)
+    state.structures = [
+      {
+        id: 'core-1',
+        type: 'core',
+        name: 'THERMAL CORE',
+        desc: 'Central alpine reactor. Keeps the station habitable.',
+        nx: 0.5,
+        ny: 0.52,
+        level: 1,
+        hp: 100
+      },
+      {
+        id: 'relay-1',
+        type: 'relay',
+        name: 'ALPINE RELAY',
+        desc: 'Long-range telemetrydish. Charge to 100% to win.',
+        nx: 0.5,
+        ny: 0.25,
+        level: 1,
+        hp: 100
+      },
+      {
+        id: 'turb-1',
+        type: 'turbine',
+        name: 'WIND TURBINE',
+        desc: 'Converts katabatic alpine winds into electrical power.',
+        nx: 0.26,
+        ny: 0.42,
+        level: 1,
+        hp: 100
+      },
+      {
+        id: 'heat-1',
+        type: 'heater',
+        name: 'HEATER ARRAY',
+        desc: 'Radiates thermal energy across the icefield.',
+        nx: 0.66,
+        ny: 0.58,
+        level: 1,
+        hp: 100
+      },
+      {
+        id: 'drill-1',
+        type: 'drill',
+        name: 'CRYO DRILL',
+        desc: 'Extracts Cryo-Cores from deep glacial strata.',
+        nx: 0.34,
+        ny: 0.72,
+        level: 1,
+        hp: 100
+      }
+    ];
+
+    state.crevasses = [
+      { nx: 0.18, ny: 0.68, w: 0.12, ang: 0.3 },
+      { nx: 0.78, ny: 0.38, w: 0.14, ang: -0.4 },
+      { nx: 0.62, ny: 0.80, w: 0.10, ang: 0.15 }
+    ];
+
+    initParticles();
+    logEvent('Station initialized. Balance dials & charge the Relay.');
+  }
+
+  function initParticles() {
+    state.particles = [];
+    for (let i = 0; i < 260; i++) {
+      state.particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1 + Math.random() * 2.2,
+        speed: 0.6 + Math.random() * 1.8,
+        drift: 0.4 + Math.random() * 1.2
+      });
+    }
+  }
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('viewport-wrap');
+    canvas.width = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+    if (state.particles.length === 0) initParticles();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Potentiometer Dial Interaction
+  function updateDialVisual(key) {
+    const val = state.dials[key];
+    const knob = document.getElementById(`dial-${key}`);
+    const readout = document.getElementById(`readout-${key}`);
+    const angle = -135 + (val / 100) * 270;
+    knob.style.transform = `rotate(${angle}deg)`;
+    readout.textContent = `${Math.round(val)}%`;
+  }
+
+  function updateAllDialVisuals() {
+    ['thermal', 'turbine', 'drill'].forEach(updateDialVisual);
+  }
+
+  document.querySelectorAll('.dial-unit').forEach((unit) => {
+    const key = unit.dataset.dial;
+    const knob = unit.querySelector('.dial-knob');
+    let dragging = false;
+    let startY = 0;
+    let startVal = 0;
+
+    knob.addEventListener('mousedown', (e) => {
+      window.alpineAudio.init();
+      dragging = true;
+      startY = e.clientY;
+      startVal = state.dials[key];
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const delta = (startY - e.clientY) * 0.65;
+      const next = Math.max(0, Math.min(100, Math.round(startVal + delta)));
+      if (next !== state.dials[key]) {
+        state.dials[key] = next;
+        updateDialVisual(key);
+        if (next % 5 === 0) window.alpineAudio.playClick(500 + next * 3);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      dragging = false;
+    });
+
+    knob.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      window.alpineAudio.init();
+      const step = e.deltaY < 0 ? 4 : -4;
+      const next = Math.max(0, Math.min(100, state.dials[key] + step));
+      if (next !== state.dials[key]) {
+        state.dials[key] = next;
+        updateDialVisual(key);
+        window.alpineAudio.playClick(500 + next * 3);
+      }
+    });
+  });
+
+  // Canvas Click -> Select Structure
+  canvas.addEventListener('click', (e) => {
+    if (!state.running || state.gameOver) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    let hit = null;
+    for (const s of state.structures) {
+      const sx = s.nx * canvas.width;
+      const sy = s.ny * canvas.height;
+      if (Math.hypot(mx - sx, my - sy) < 28) {
+        hit = s;
+        break;
+      }
+    }
+
+    if (hit) {
+      state.selectedId = hit.id;
+      showInspector(hit);
+      window.alpineAudio.playClick(740);
+    } else {
+      state.selectedId = null;
+      inspector.classList.add('hidden');
+    }
+  });
+
+  function showInspector(s) {
+    inspector.classList.remove('hidden');
+    inspTitle.textContent = `${s.name} (LV.${s.level})`;
+    inspDesc.textContent = s.desc;
+    inspStats.innerHTML = `
+      <div>INTEGRITY: ${Math.round(s.hp)}%</div>
+      <div>STATUS: ${s.hp > 25 ? 'OPERATIONAL' : 'DAMAGED'}</div>
+    `;
+    const upgCost = 6 + s.level * 4;
+    inspUpgrade.textContent = `UPGRADE (${upgCost} CORES)`;
+    inspUpgrade.disabled = state.cryoCores < upgCost || s.level >= 4;
+    inspRepair.disabled = state.cryoCores < 4 || s.hp >= 100;
+  }
+
+  inspClose.addEventListener('click', () => {
+    state.selectedId = null;
+    inspector.classList.add('hidden');
+  });
+
+  inspUpgrade.addEventListener('click', () => {
+    const s = state.structures.find((x) => x.id === state.selectedId);
+    if (!s) return;
+    const cost = 6 + s.level * 4;
+    if (state.cryoCores >= cost && s.level < 4) {
+      state.cryoCores -= cost;
+      s.level += 1;
+      window.alpineAudio.playBuild();
+      logEvent(`Upgraded ${s.name} to Lv.${s.level}.`);
+      showInspector(s);
+    }
+  });
+
+  inspRepair.addEventListener('click', () => {
+    const s = state.structures.find((x) => x.id === state.selectedId);
+    if (!s) return;
+    if (state.cryoCores >= 4 && s.hp < 100) {
+      state.cryoCores -= 4;
+      s.hp = Math.min(100, s.hp + 45);
+      window.alpineAudio.playBuild();
+      logEvent(`Repaired ${s.name}.`);
+      showInspector(s);
+    }
+  });
+
+  // Build & Operation Buttons
+  function addStructure(type, name, desc, cost) {
+    if (state.cryoCores < cost) return;
+    state.cryoCores -= cost;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 0.16 + Math.random() * 0.18;
+    const nx = Math.max(0.12, Math.min(0.88, 0.5 + Math.cos(angle) * dist * 1.3));
+    const ny = Math.max(0.18, Math.min(0.84, 0.52 + Math.sin(angle) * dist));
+    state.structures.push({
+      id: `${type}-${Date.now()}`,
+      type,
+      name,
+      desc,
+      nx,
+      ny,
+      level: 1,
+      hp: 100
+    });
+    window.alpineAudio.playBuild();
+    logEvent(`Deployed new ${name}.`);
+  }
+
+  document.getElementById('btn-build-turbine').addEventListener('click', () => {
+    addStructure('turbine', 'WIND TURBINE', 'Converts alpine winds into power.', 10);
+  });
+  document.getElementById('btn-build-heater').addEventListener('click', () => {
+    addStructure('heater', 'HEATER ARRAY', 'Radiates thermal energy across the icefield.', 8);
+  });
+  document.getElementById('btn-build-drill').addEventListener('click', () => {
+    addStructure('drill', 'CRYO DRILL', 'Extracts Cryo-Cores from deep glacial strata.', 12);
+  });
+  document.getElementById('btn-stabilize').addEventListener('click', () => {
+    if (state.cryoCores >= 6 && state.integrity < 100) {
+      state.cryoCores -= 6;
+      state.integrity = Math.min(100, state.integrity + 18);
+      window.alpineAudio.playBuild();
+      logEvent('Ice shelf reinforced (+18% Integrity).');
+    }
+  });
+  document.getElementById('btn-charge-relay').addEventListener('click', () => {
+    if (state.cryoCores >= 10 && state.power >= 25) {
+      state.cryoCores -= 10;
+      state.power -= 25;
+      state.relayCharge = Math.min(100, state.relayCharge + 15);
+      window.alpineAudio.playBuild();
+      logEvent('Alpine Relay pulsed (+15% Charge).');
+    }
+  });
+
+  // Pause & Mute
+  btnMute.addEventListener('click', () => {
+    window.alpineAudio.init();
+    const muted = window.alpineAudio.toggleMute();
+    btnMute.textContent = muted ? '🔇' : '🔊';
+  });
+
+  btnPause.addEventListener('click', () => {
+    if (!state.running || state.gameOver) return;
+    state.paused = !state.paused;
+    btnPause.textContent = state.paused ? '▶' : '⏸';
+  });
+
+  modalStartBtn.addEventListener('click', () => {
+    window.alpineAudio.init();
+    modalOverlay.classList.add('hidden');
+    resetGame();
+  });
+
+  // Simulation Tick (1s interval)
+  let accum = 0;
+  let lastTs = performance.now();
+
+  function simulate(dt) {
+    if (!state.running || state.paused || state.gameOver) return;
+
+    state.time += dt;
+    state.weatherTimer -= dt;
+    if (state.weatherTimer <= 0) {
+      state.weatherIdx = (state.weatherIdx + 1) % WEATHERS.length;
+      state.weatherTimer = 20 + Math.random() * 12;
+      if (state.weatherIdx === 0) state.day += 1;
+      const w = WEATHERS[state.weatherIdx];
+      logEvent(`Weather shift: ${w.name} (${w.ambient}°C)`, state.weatherIdx === 2 ? 'warn' : 'info');
+      if (state.weatherIdx === 2) window.alpineAudio.playAlert();
+    }
+
+    const weather = WEATHERS[state.weatherIdx];
+    const thermalBias = state.dials.thermal / 100;
+    const turbineExc = state.dials.turbine / 100;
+    const drillFreq = state.dials.drill / 100;
+
+    // Count operational structures
+    let turbines = 0;
+    let heaters = 0;
+    let drills = 0;
+    for (const s of state.structures) {
+      const eff = s.hp > 20 ? s.level : 0.25;
+      if (s.type === 'turbine') turbines += eff;
+      if (s.type === 'heater') heaters += eff;
+      if (s.type === 'drill') drills += eff;
+    }
+
+    // Power balance
+    const powerGen = turbines * (5.5 + turbineExc * 9.5) * weather.wind;
+    const powerUse =
+      2.5 +
+      heaters * thermalBias * 6.5 +
+      drills * drillFreq * 7.5 +
+      thermalBias * 4.0;
+
+    state.power = Math.max(0, Math.min(state.maxPower, state.power + (powerGen - powerUse) * dt));
+
+    // Core Temperature
+    const heatOutput = (heaters * 1.15 + 0.8) * thermalBias * (state.power > 5 ? 1 : 0.15);
+    const ambientPull = (weather.ambient - state.coreTemp) * 0.032;
+    state.coreTemp += (heatOutput * 0.9 + ambientPull) * dt;
+
+    // Cryo-Core Extraction
+    if (state.power > 8 && drills > 0) {
+      state.cryoCores += drills * drillFreq * 0.42 * dt;
+    }
+
+    // Shelf Integrity
+    let integrityDelta = 0;
+    if (state.coreTemp > 3.5) {
+      integrityDelta -= (state.coreTemp - 3.5) * 0.45;
+    }
+    if (drillFreq > 0.72) {
+      integrityDelta -= (drillFreq - 0.72) * 2.4;
+    }
+    if (weather.wind > 1.6 && turbineExc > 0.8) {
+      // Blizzard wear on turbines
+      state.structures.forEach((s) => {
+        if (s.type === 'turbine') s.hp = Math.max(10, s.hp - 1.2 * dt);
+      });
+    }
+    state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
+
+    // Passive Relay trickle if power is healthy
+    if (state.power > 60) {
+      state.relayCharge = Math.min(100, state.relayCharge + 0.35 * dt);
+    }
+
+    // Check Win / Loss
+    if (state.relayCharge >= 100) {
+      endGame(true, 'Alpine Relay reached 100% charge! Telemetry transmitted to orbit.');
+    } else if (state.coreTemp <= -30) {
+      endGame(false, 'Core Temperature dropped below -30°C. The station froze solid.');
+    } else if (state.integrity <= 0) {
+      endGame(false, 'Shelf Integrity hit 0%. The glacier shelf collapsed.');
+    }
+  }
+
+  function endGame(victory, reason) {
+    state.gameOver = true;
+    state.running = false;
+    modalTitle.textContent = victory ? 'RELAY TRANSMITTED — VICTORY' : 'STATION LOST';
+    modalBody.textContent = `${reason} (Survived ${state.day} Days)`;
+    modalStartBtn.textContent = 'PLAY AGAIN';
+    modalOverlay.classList.remove('hidden');
+  }
+
+  function updateHUD() {
+    elPower.textContent = `${Math.round(state.power)} kW`;
+    barPower.style.width = `${(state.power / state.maxPower) * 100}%`;
+
+    elTemp.textContent = `${state.coreTemp.toFixed(1)} °C`;
+    const tempPct = Math.max(0, Math.min(100, ((state.coreTemp + 30) / 40) * 100));
+    barTemp.style.width = `${tempPct}%`;
+
+    elCores.textContent = `${Math.floor(state.cryoCores)}`;
+    barCores.style.width = `${Math.min(100, (state.cryoCores / 40) * 100)}%`;
+
+    elIntegrity.textContent = `${Math.round(state.integrity)}%`;
+    barIntegrity.style.width = `${state.integrity}%`;
+
+    elRelay.textContent = `${Math.round(state.relayCharge)}%`;
+    barRelay.style.width = `${state.relayCharge}%`;
+
+    const w = WEATHERS[state.weatherIdx];
+    elWeatherName.textContent = w.name;
+    elWeatherIcon.textContent = w.icon;
+    elAmbientTemp.textContent = `EXT: ${w.ambient}°C | DAY ${state.day}`;
+
+    // Update build button states
+    document.querySelectorAll('.op-btn').forEach((btn) => {
+      const cost = Number(btn.dataset.cost || 0);
+      btn.disabled = state.cryoCores < cost;
+    });
+  }
+
+  // 2D Icefield Rendering
+  function render(ts) {
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    simulate(dt);
+    accum += dt;
+    if (accum > 0.12) {
+      updateHUD();
+      accum = 0;
+    }
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const weather = WEATHERS[state.weatherIdx];
+
+    // Background glacial gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#071726');
+    grad.addColorStop(0.55, '#0e2a42');
+    grad.addColorStop(1, '#153b59');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Aurora shimmer during Aurora Night
+    if (state.weatherIdx === 3) {
+      const aur = ctx.createLinearGradient(0, 0, w, h * 0.4);
+      aur.addColorStop(0, 'rgba(52, 211, 153, 0.14)');
+      aur.addColorStop(0.5, 'rgba(56, 189, 248, 0.16)');
+      aur.addColorStop(1, 'rgba(167, 139, 250, 0.12)');
+      ctx.fillStyle = aur;
+      ctx.fillRect(0, 0, w, h * 0.45);
+    }
+
+    // Icefield contour rings
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.08)';
+    ctx.lineWidth = 1.5;
+    for (let r = 80; r < Math.max(w, h); r += 95) {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.52, r * 1.25, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Crevasses
+    ctx.strokeStyle = 'rgba(4, 12, 20, 0.75)';
+    ctx.lineWidth = 5;
+    state.crevasses.forEach((c) => {
+      const cx = c.nx * w;
+      const cy = c.ny * h;
+      const len = c.w * w;
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(c.ang) * len * 0.5, cy - Math.sin(c.ang) * len * 0.5);
+      ctx.lineTo(cx + Math.cos(c.ang) * len * 0.5, cy + Math.sin(c.ang) * len * 0.5);
+      ctx.stroke();
+    });
+
+    // Power conduits from Core to structures
+    const core = state.structures[0];
+    if (core) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 2;
+      state.structures.slice(1).forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(core.nx * w, core.ny * h);
+        ctx.lineTo(s.nx * w, s.ny * h);
+        ctx.stroke();
+      });
+    }
+
+    // Draw Structures
+    state.structures.forEach((s) => {
+      const sx = s.nx * w;
+      const sy = s.ny * h;
+      const isSelected = s.id === state.selectedId;
+
+      if (isSelected) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Base pad
+      ctx.fillStyle = '#0b1e30';
+      ctx.strokeStyle = s.hp > 25 ? '#7dd3fc' : '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Icon glyph
+      ctx.fillStyle = '#e2f1f8';
+      ctx.font = 'bold 13px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const glyph =
+        s.type === 'core' ? 'CORE' :
+        s.type === 'relay' ? 'RLY' :
+        s.type === 'turbine' ? 'WND' :
+        s.type === 'heater' ? 'HTR' : 'DRL';
+      ctx.fillText(glyph, sx, sy);
+
+      // Level pips
+      ctx.fillStyle = '#f59e0b';
+      for (let i = 0; i < s.level; i++) {
+        ctx.fillRect(sx - 10 + i * 6, sy + 22, 4, 3);
+      }
+    });
+
+    // Snow Particles
+    ctx.fillStyle = 'rgba(226, 241, 248, 0.72)';
+    const activeSnow = Math.min(state.particles.length, weather.snow);
+    for (let i = 0; i < activeSnow; i++) {
+      const p = state.particles[i];
+      p.x += p.drift * weather.wind;
+      p.y += p.speed * (1 + weather.wind * 0.4);
+      if (p.x > w) p.x = 0;
+      if (p.y > h) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+})();
