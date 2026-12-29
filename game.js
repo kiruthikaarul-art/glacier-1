@@ -205,7 +205,13 @@
     const readout = document.getElementById(`readout-${key}`);
     const angle = -135 + (val / 100) * 270;
     knob.style.transform = `rotate(${angle}deg)`;
-    readout.textContent = key === 'voltage' ? `${Math.round((val / 100) * 240)}V` : `${Math.round(val)}%`;
+    if (key === 'voltage') {
+      const vA = Math.round((val / 100) * 240);
+      const vB = 240 - vA;
+      readout.textContent = `${vA}V / ${vB}V`;
+    } else {
+      readout.textContent = `${Math.round(val)}%`;
+    }
   }
 
   function updateAllDialVisuals() {
@@ -456,8 +462,15 @@
     if (drillFreq > 0.72) {
       integrityDelta -= (drillFreq - 0.72) * 2.4;
     }
-    if (voltageRatio > 0.8) {
-      integrityDelta -= (voltageRatio - 0.8) * 3.0;
+    // Dual-motor voltage divider: 240V split between Motor A and Motor B
+    const vA = (voltageRatio) * 240;
+    const vB = 240 - vA;
+    const bridgeImbalance = Math.abs(vA - vB);
+    const bridgeStable = bridgeImbalance <= 24;
+    if (bridgeStable) {
+      integrityDelta += 0.45;
+    } else {
+      integrityDelta -= (bridgeImbalance - 24) * 0.025;
     }
     if (weather.wind > 1.6 && turbineExc > 0.8) {
       // Blizzard wear on turbines
@@ -467,9 +480,9 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
-    // Passive Relay trickle if power is healthy (boosted by Bridge Voltage)
-    if (state.power > 40) {
-      state.relayCharge = Math.min(100, state.relayCharge + (0.15 + voltageRatio * 0.65) * dt);
+    // Passive Relay trickle if power is healthy and ice bridges are stable
+    if (state.power > 40 && bridgeStable) {
+      state.relayCharge = Math.min(100, state.relayCharge + 0.65 * dt);
     }
 
     // Check Win / Loss
@@ -663,21 +676,22 @@
       ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
       ctx.stroke();
 
-      // Crevasse-Bridge Potentiometer Conduit (glows with Bridge Voltage)
-      const vRatio = state.dials.voltage / 100;
-      const isOverVolt = vRatio > 0.8;
-      ctx.strokeStyle = isOverVolt
-        ? 'rgba(245, 158, 11, 0.9)'
-        : `rgba(56, 189, 248, ${0.2 + vRatio * 0.75})`;
-      ctx.lineWidth = 2 + vRatio * 2;
+      // Crevasse-Bridge Dual-Motor Conduit (stable when Motor A & B are balanced)
+      const vA = (state.dials.voltage / 100) * 240;
+      const vB = 240 - vA;
+      const isBalanced = Math.abs(vA - vB) <= 24;
+      ctx.strokeStyle = isBalanced
+        ? 'rgba(56, 189, 248, 0.92)'
+        : 'rgba(245, 158, 11, 0.85)';
+      ctx.lineWidth = isBalanced ? 3.5 : 2;
       ctx.beginPath();
       ctx.moveTo(cx - nx * 14, cy - ny * 14);
       ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
       ctx.stroke();
 
-      // High-voltage arc spark when > 192V
-      if (isOverVolt && Math.random() < 0.35) {
-        ctx.strokeStyle = '#fde047';
+      // Imbalance spark when motors are out of sync
+      if (!isBalanced && Math.random() < 0.3) {
+        ctx.strokeStyle = '#f87171';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(cx - 4, cy - 4);
