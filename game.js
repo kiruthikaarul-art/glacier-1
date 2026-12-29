@@ -664,6 +664,7 @@
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
     // Continuously moving shearing snow cornices
+    let isCorniceShearing = false;
     state.cornices.forEach((c) => {
       c.phase += dt * c.speed * weather.wind;
       c.nx += dt * 0.035 * c.speed * weather.wind;
@@ -672,10 +673,21 @@
       // Shearing stress when sweeping over a crevasse bridge
       state.crevasses.forEach((cr) => {
         if (Math.abs(c.nx - cr.nx) < 0.06) {
+          isCorniceShearing = true;
           state.integrity = Math.max(0, state.integrity - (inTarget ? 0.35 : 1.8) * dt);
         }
       });
     });
+
+    // Require precise timing: lock-in only advances during clear window (no cornice shearing)
+    if (inTarget && isCorniceShearing) {
+      state.challengeHold = Math.max(0, state.challengeHold - dt * 10);
+      const elTarget = document.getElementById('bridge-challenge-target');
+      if (elTarget) {
+        elTarget.textContent = `SHEAR WINDOW — HOLD! (${Math.round(state.challengeHold)}%)`;
+        elTarget.style.color = '#f87171';
+      }
+    }
 
     // Passive Relay trickle if power is healthy and ice bridges are on target
     if (state.power > 40 && inTarget) {
