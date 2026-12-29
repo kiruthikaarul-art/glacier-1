@@ -44,12 +44,10 @@
     { name: 'AURORA NIGHT', icon: '🌌', wind: 0.8, ambient: -32, snow: 70 }
   ];
 
-  // Twin-Motor Voltage & Polarity Challenges
+  // Twin-Motor Voltage & Polarity Challenges (2 Levels)
   const CHALLENGES = [
-    { name: 'Balanced Crossing', targetA: 120, polA: '+', polB: '-' },
-    { name: 'Heavy Cryo-Load', targetA: 156, polA: '-', polB: '+' },
-    { name: 'Thermal Surge', targetA: 84, polA: '+', polB: '+' },
-    { name: 'Blizzard Brace', targetA: 138, polA: '-', polB: '-' }
+    { name: 'Level 1: Balanced Crossing', targetA: 120, polA: '+', polB: '-' },
+    { name: 'Level 2: Heavy Cryo-Load', targetA: 156, polA: '-', polB: '+' }
   ];
 
   // Game State
@@ -742,11 +740,14 @@
     state.running = false;
     const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
     const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
-    modalTitle.textContent = victory ? 'LEVEL COMPLETE — VICTORY' : 'STATION LOST — GAME OVER';
+    const isFinalLevel = state.challengeIdx >= 1;
+    modalTitle.textContent = victory
+      ? (isFinalLevel ? 'ALL 2 LEVELS COMPLETE — VICTORY' : 'LEVEL 1 COMPLETE — VICTORY')
+      : 'STATION LOST — GAME OVER';
     modalTitle.style.color = victory ? '#34d399' : '#f87171';
-    modalBody.textContent = `${reason} | Level ${state.challengeIdx + 1} • Score: ${state.score} • Time: ${mins}:${secs}`;
+    modalBody.textContent = `${reason} | Level ${Math.min(2, state.challengeIdx + 1)}/2 • Score: ${state.score} • Time: ${mins}:${secs}`;
     modalStartBtn.textContent = 'RESTART';
-    document.getElementById('modal-next-btn')?.classList.toggle('hidden', !victory);
+    document.getElementById('modal-next-btn')?.classList.toggle('hidden', !victory || isFinalLevel);
     document.getElementById('modal-tutorial-btn')?.classList.add('hidden');
     modalOverlay.classList.remove('hidden');
   }
@@ -754,7 +755,7 @@
   function updateHUD() {
     const elLvlScore = document.getElementById('val-level-score');
     const elTimer = document.getElementById('val-timer');
-    if (elLvlScore) elLvlScore.textContent = `LVL ${state.challengeIdx + 1} • ${state.score}`;
+    if (elLvlScore) elLvlScore.textContent = `LVL ${Math.min(2, state.challengeIdx + 1)}/2 • ${state.score}`;
     if (elTimer) {
       const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
       const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
