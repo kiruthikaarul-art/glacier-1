@@ -814,15 +814,27 @@
           ctx.font = 'bold 9px Consolas, monospace';
           ctx.textAlign = 'center';
           ctx.fillText('BRIDGE STABLE ✓', cx, cy - 18);
+        } else {
+          ctx.fillStyle = '#f59e0b';
+          ctx.font = 'bold 9px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠ VOLTAGE IMBALANCE', cx, cy - 18);
         }
-      } else if (Math.random() < 0.25) {
-        // Same-polarity repulsion spark over open crevasse
-        ctx.strokeStyle = '#f87171';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - 4, cy - 4);
-        ctx.lineTo(cx + (Math.random() - 0.5) * 18, cy + (Math.random() - 0.5) * 18);
-        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#f87171';
+        ctx.font = 'bold 9px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠ POLARITY MISMATCH', cx, cy - 18);
+
+        if (Math.random() < 0.25) {
+          // Same-polarity repulsion spark over open crevasse
+          ctx.strokeStyle = '#f87171';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, cy - 4);
+          ctx.lineTo(cx + (Math.random() - 0.5) * 18, cy + (Math.random() - 0.5) * 18);
+          ctx.stroke();
+        }
       }
     });
   }
