@@ -510,6 +510,7 @@
 
   modalStartBtn.addEventListener('click', () => {
     window.alpineAudio.init();
+    window.alpineAudio.startMusic();
     state.tutorialMode = false;
     document.getElementById('tutorial-banner')?.classList.add('hidden');
     modalOverlay.classList.add('hidden');
@@ -518,6 +519,7 @@
 
   document.getElementById('modal-tutorial-btn')?.addEventListener('click', () => {
     window.alpineAudio.init();
+    window.alpineAudio.startMusic();
     modalOverlay.classList.add('hidden');
     resetGame();
     state.tutorialMode = true;
@@ -643,7 +645,7 @@
         state.score += 250;
         state.cryoCores += 6;
         state.relayCharge = Math.min(100, state.relayCharge + 12);
-        window.alpineAudio.playBuild();
+        window.alpineAudio.playLevelComplete();
         const nextCh = CHALLENGES[state.challengeIdx % CHALLENGES.length];
         showCompletionMessage(`STABLE BRIDGE: ${ch.name.toUpperCase()}`, '+6 CRYO-CORES • +12% RELAY CHARGE');
         logEvent(`Challenge "${ch.name}" complete! +6 Cores, +12% Relay. Next: ${nextCh.name}`);
