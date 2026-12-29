@@ -91,6 +91,19 @@
     crevasses: []
   };
 
+  let toastTimer = null;
+  function showCompletionMessage(title, sub) {
+    const toast = document.getElementById('completion-toast');
+    const tTitle = document.getElementById('toast-title');
+    const tSub = document.getElementById('toast-sub');
+    if (!toast || !tTitle || !tSub) return;
+    tTitle.textContent = title;
+    tSub.textContent = sub;
+    toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+  }
+
   function logEvent(msg, level = 'info') {
     const li = document.createElement('li');
     li.textContent = `[D${state.day}] ${msg}`;
@@ -540,6 +553,7 @@
       } else if (state.tutorialStep === 3 && opposite && Math.abs(vA - 156) <= 15) {
         state.tutorialStep = 4;
         if (tutText) tutText.textContent = 'Tutorial Complete! Click SKIP TO STATION to begin the main mission.';
+        showCompletionMessage('TUTORIAL BRIDGES COMPLETE!', 'You mastered polarity pairing & potentiometer alignment.');
         window.alpineAudio.playBuild();
       }
       return;
@@ -621,6 +635,7 @@
         state.relayCharge = Math.min(100, state.relayCharge + 12);
         window.alpineAudio.playBuild();
         const nextCh = CHALLENGES[state.challengeIdx % CHALLENGES.length];
+        showCompletionMessage(`STABLE BRIDGE: ${ch.name.toUpperCase()}`, '+6 CRYO-CORES • +12% RELAY CHARGE');
         logEvent(`Challenge "${ch.name}" complete! +6 Cores, +12% Relay. Next: ${nextCh.name}`);
       }
     } else {
