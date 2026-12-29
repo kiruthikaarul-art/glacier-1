@@ -44,12 +44,12 @@
     { name: 'AURORA NIGHT', icon: '🌌', wind: 0.8, ambient: -32, snow: 70 }
   ];
 
-  // Twin-Motor Voltage Challenges
+  // Twin-Motor Voltage & Polarity Challenges
   const CHALLENGES = [
-    { name: 'Balanced Crossing', targetA: 120 },
-    { name: 'Heavy Cryo-Load', targetA: 156 },
-    { name: 'Thermal Surge', targetA: 84 },
-    { name: 'Blizzard Brace', targetA: 138 }
+    { name: 'Balanced Crossing', targetA: 120, polA: '+', polB: '-' },
+    { name: 'Heavy Cryo-Load', targetA: 156, polA: '-', polB: '+' },
+    { name: 'Thermal Surge', targetA: 84, polA: '+', polB: '+' },
+    { name: 'Blizzard Brace', targetA: 138, polA: '-', polB: '-' }
   ];
 
   // Game State
@@ -80,6 +80,8 @@
 
     challengeIdx: 0,
     challengeHold: 0,
+    polA: '+',
+    polB: '-',
 
     structures: [],
     selectedId: null,
@@ -119,6 +121,9 @@
     state.dials.voltage = 50;
     state.challengeIdx = 0;
     state.challengeHold = 0;
+    state.polA = '+';
+    state.polB = '-';
+    updatePolarityButtons();
     updateAllDialVisuals();
 
     state.selectedId = null;
@@ -308,6 +313,33 @@
         }
       }
     });
+  });
+
+  function updatePolarityButtons() {
+    const btnA = document.getElementById('pol-a');
+    const btnB = document.getElementById('pol-b');
+    if (btnA) {
+      btnA.textContent = state.polA;
+      btnA.className = `pol-btn ${state.polA === '+' ? 'pos' : 'neg'}`;
+    }
+    if (btnB) {
+      btnB.textContent = state.polB;
+      btnB.className = `pol-btn ${state.polB === '+' ? 'pos' : 'neg'}`;
+    }
+  }
+
+  document.getElementById('pol-a')?.addEventListener('click', () => {
+    window.alpineAudio.init();
+    state.polA = state.polA === '+' ? '-' : '+';
+    updatePolarityButtons();
+    window.alpineAudio.playClick(state.polA === '+' ? 760 : 480);
+  });
+
+  document.getElementById('pol-b')?.addEventListener('click', () => {
+    window.alpineAudio.init();
+    state.polB = state.polB === '+' ? '-' : '+';
+    updatePolarityButtons();
+    window.alpineAudio.playClick(state.polB === '+' ? 760 : 480);
   });
 
   // Number keys 1-4 focus each potentiometer
@@ -526,7 +558,8 @@
     const vB = 240 - vA;
     const ch = CHALLENGES[state.challengeIdx % CHALLENGES.length];
     const targetB = 240 - ch.targetA;
-    const inTarget = Math.abs(vA - ch.targetA) <= 15;
+    const polMatch = state.polA === ch.polA && state.polB === ch.polB;
+    const inTarget = Math.abs(vA - ch.targetA) <= 15 && polMatch;
 
     if (inTarget) {
       integrityDelta += 0.45;
@@ -547,7 +580,7 @@
 
     const elTarget = document.getElementById('bridge-challenge-target');
     if (elTarget) {
-      elTarget.textContent = `TARGET: ${ch.targetA}V / ${targetB}V (${Math.round(state.challengeHold)}%)`;
+      elTarget.textContent = `TARGET: ${ch.targetA}V(${ch.polA}) / ${targetB}V(${ch.polB}) (${Math.round(state.challengeHold)}%)`;
       elTarget.style.color = inTarget ? '#34d399' : '#f59e0b';
     }
     if (weather.wind > 1.6 && turbineExc > 0.8) {
