@@ -44,6 +44,14 @@
     { name: 'AURORA NIGHT', icon: '🌌', wind: 0.8, ambient: -32, snow: 70 }
   ];
 
+  // Twin-Motor Voltage Challenges
+  const CHALLENGES = [
+    { name: 'Balanced Crossing', targetA: 120 },
+    { name: 'Heavy Cryo-Load', targetA: 156 },
+    { name: 'Thermal Surge', targetA: 84 },
+    { name: 'Blizzard Brace', targetA: 138 }
+  ];
+
   // Game State
   const state = {
     running: false,
@@ -69,6 +77,9 @@
       drill: 40,
       voltage: 50
     },
+
+    challengeIdx: 0,
+    challengeHold: 0,
 
     structures: [],
     selectedId: null,
@@ -106,6 +117,8 @@
     state.dials.turbine = 55;
     state.dials.drill = 40;
     state.dials.voltage = 50;
+    state.challengeIdx = 0;
+    state.challengeHold = 0;
     updateAllDialVisuals();
 
     state.selectedId = null;
@@ -509,14 +522,33 @@
       integrityDelta -= (drillFreq - 0.72) * 2.4;
     }
     // Dual-motor voltage divider: 240V split between Motor A and Motor B
-    const vA = (voltageRatio) * 240;
+    const vA = voltageRatio * 240;
     const vB = 240 - vA;
-    const bridgeImbalance = Math.abs(vA - vB);
-    const bridgeStable = bridgeImbalance <= 24;
-    if (bridgeStable) {
+    const ch = CHALLENGES[state.challengeIdx % CHALLENGES.length];
+    const targetB = 240 - ch.targetA;
+    const inTarget = Math.abs(vA - ch.targetA) <= 15;
+
+    if (inTarget) {
       integrityDelta += 0.45;
+      state.challengeHold += dt * 28;
+      if (state.challengeHold >= 100) {
+        state.challengeHold = 0;
+        state.challengeIdx += 1;
+        state.cryoCores += 6;
+        state.relayCharge = Math.min(100, state.relayCharge + 12);
+        window.alpineAudio.playBuild();
+        const nextCh = CHALLENGES[state.challengeIdx % CHALLENGES.length];
+        logEvent(`Challenge "${ch.name}" complete! +6 Cores, +12% Relay. Next: ${nextCh.name}`);
+      }
     } else {
-      integrityDelta -= (bridgeImbalance - 24) * 0.025;
+      state.challengeHold = Math.max(0, state.challengeHold - dt * 15);
+      integrityDelta -= 0.6;
+    }
+
+    const elTarget = document.getElementById('bridge-challenge-target');
+    if (elTarget) {
+      elTarget.textContent = `TARGET: ${ch.targetA}V / ${targetB}V (${Math.round(state.challengeHold)}%)`;
+      elTarget.style.color = inTarget ? '#34d399' : '#f59e0b';
     }
     if (weather.wind > 1.6 && turbineExc > 0.8) {
       // Blizzard wear on turbines
@@ -526,8 +558,8 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
-    // Passive Relay trickle if power is healthy and ice bridges are stable
-    if (state.power > 40 && bridgeStable) {
+    // Passive Relay trickle if power is healthy and ice bridges are on target
+    if (state.power > 40 && inTarget) {
       state.relayCharge = Math.min(100, state.relayCharge + 0.65 * dt);
     }
 
