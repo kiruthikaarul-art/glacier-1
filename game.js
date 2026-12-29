@@ -513,8 +513,23 @@
     window.alpineAudio.startMusic();
     state.tutorialMode = false;
     document.getElementById('tutorial-banner')?.classList.add('hidden');
+    document.getElementById('modal-next-btn')?.classList.add('hidden');
+    document.getElementById('modal-tutorial-btn')?.classList.remove('hidden');
     modalOverlay.classList.add('hidden');
     resetGame();
+  });
+
+  document.getElementById('modal-next-btn')?.addEventListener('click', () => {
+    window.alpineAudio.init();
+    window.alpineAudio.startMusic();
+    const nextLvl = state.challengeIdx + 1;
+    const prevScore = state.score;
+    resetGame();
+    state.challengeIdx = nextLvl;
+    state.score = prevScore;
+    document.getElementById('modal-next-btn')?.classList.add('hidden');
+    modalOverlay.classList.add('hidden');
+    logEvent(`Advanced to Level ${nextLvl + 1}!`);
   });
 
   document.getElementById('modal-tutorial-btn')?.addEventListener('click', () => {
@@ -725,9 +740,14 @@
   function endGame(victory, reason) {
     state.gameOver = true;
     state.running = false;
-    modalTitle.textContent = victory ? 'RELAY TRANSMITTED — VICTORY' : 'STATION LOST';
-    modalBody.textContent = `${reason} (Survived ${state.day} Days)`;
-    modalStartBtn.textContent = 'PLAY AGAIN';
+    const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+    const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+    modalTitle.textContent = victory ? 'LEVEL COMPLETE — VICTORY' : 'STATION LOST — GAME OVER';
+    modalTitle.style.color = victory ? '#34d399' : '#f87171';
+    modalBody.textContent = `${reason} | Level ${state.challengeIdx + 1} • Score: ${state.score} • Time: ${mins}:${secs}`;
+    modalStartBtn.textContent = 'RESTART';
+    document.getElementById('modal-next-btn')?.classList.toggle('hidden', !victory);
+    document.getElementById('modal-tutorial-btn')?.classList.add('hidden');
     modalOverlay.classList.remove('hidden');
   }
 
