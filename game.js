@@ -66,7 +66,8 @@
     dials: {
       thermal: 50,
       turbine: 55,
-      drill: 40
+      drill: 40,
+      voltage: 50
     },
 
     structures: [],
@@ -104,6 +105,7 @@
     state.dials.thermal = 50;
     state.dials.turbine = 55;
     state.dials.drill = 40;
+    state.dials.voltage = 50;
     updateAllDialVisuals();
 
     state.selectedId = null;
@@ -203,11 +205,11 @@
     const readout = document.getElementById(`readout-${key}`);
     const angle = -135 + (val / 100) * 270;
     knob.style.transform = `rotate(${angle}deg)`;
-    readout.textContent = `${Math.round(val)}%`;
+    readout.textContent = key === 'voltage' ? `${Math.round((val / 100) * 240)}V` : `${Math.round(val)}%`;
   }
 
   function updateAllDialVisuals() {
-    ['thermal', 'turbine', 'drill'].forEach(updateDialVisual);
+    ['thermal', 'turbine', 'drill', 'voltage'].forEach(updateDialVisual);
   }
 
   document.querySelectorAll('.dial-unit').forEach((unit) => {
@@ -413,6 +415,7 @@
     const thermalBias = state.dials.thermal / 100;
     const turbineExc = state.dials.turbine / 100;
     const drillFreq = state.dials.drill / 100;
+    const voltageRatio = state.dials.voltage / 100;
 
     // Count operational structures
     let turbines = 0;
@@ -453,6 +456,9 @@
     if (drillFreq > 0.72) {
       integrityDelta -= (drillFreq - 0.72) * 2.4;
     }
+    if (voltageRatio > 0.8) {
+      integrityDelta -= (voltageRatio - 0.8) * 3.0;
+    }
     if (weather.wind > 1.6 && turbineExc > 0.8) {
       // Blizzard wear on turbines
       state.structures.forEach((s) => {
@@ -461,9 +467,9 @@
     }
     state.integrity = Math.max(0, Math.min(100, state.integrity + integrityDelta * dt));
 
-    // Passive Relay trickle if power is healthy
-    if (state.power > 60) {
-      state.relayCharge = Math.min(100, state.relayCharge + 0.35 * dt);
+    // Passive Relay trickle if power is healthy (boosted by Bridge Voltage)
+    if (state.power > 40) {
+      state.relayCharge = Math.min(100, state.relayCharge + (0.15 + voltageRatio * 0.65) * dt);
     }
 
     // Check Win / Loss
@@ -657,12 +663,27 @@
       ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-      ctx.lineWidth = 2;
+      // Crevasse-Bridge Potentiometer Conduit (glows with Bridge Voltage)
+      const vRatio = state.dials.voltage / 100;
+      const isOverVolt = vRatio > 0.8;
+      ctx.strokeStyle = isOverVolt
+        ? 'rgba(245, 158, 11, 0.9)'
+        : `rgba(56, 189, 248, ${0.2 + vRatio * 0.75})`;
+      ctx.lineWidth = 2 + vRatio * 2;
       ctx.beginPath();
       ctx.moveTo(cx - nx * 14, cy - ny * 14);
       ctx.quadraticCurveTo(cx + 3, cy - 6, cx + nx * 14, cy + ny * 14);
       ctx.stroke();
+
+      // High-voltage arc spark when > 192V
+      if (isOverVolt && Math.random() < 0.35) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, cy - 4);
+        ctx.lineTo(cx + (Math.random() - 0.5) * 18, cy + (Math.random() - 0.5) * 18);
+        ctx.stroke();
+      }
     });
   }
 
